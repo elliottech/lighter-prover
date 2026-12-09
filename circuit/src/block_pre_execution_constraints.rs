@@ -551,7 +551,7 @@ impl BlockPreExecutionCircuit {
                 SignedTarget::new_unsafe(builder.mul(abs_avarage_premium, sign_premium_sum.target));
 
             // Apply small clamp
-            // fundingRateWithSmallClamp = averagePremium + Clamp(int64(marketInfo.InterestRate)-averagePremium, -500, 500)
+            // funding_with_small_clamp = average_premium + clamp(interest_rate - average_premium, -funding_clamp_small, funding_clamp_small)
             let interest_rate_minus_average_premium = builder.sub_signed(
                 SignedTarget::new_unsafe(market_details.interest_rate),
                 avarage_premium,
@@ -580,7 +580,7 @@ impl BlockPreExecutionCircuit {
                 builder.add_signed(avarage_premium, interest_rate_minus_average_premium_clamped);
 
             // Apply big clamp
-            // fundingRate = Clamp(fundingRateWithSmallClamp, -%4, %4)
+            // funding_rate = clamp(funding_with_small_clamp, -funding_clamp_big, funding_clamp_big)
             let (funding_with_small_clamp_abs, funding_with_small_clamp_sign) =
                 builder.abs(funding_with_small_clamp);
             let funding_with_big_clamp_abs = builder.min(
@@ -724,7 +724,7 @@ impl BlockPreExecutionCircuit {
                 market_details.impact_bid_price,
             );
 
-            // premium = [max(0, impactBidPrice - indexPrice) - max(0, indexPrice - impactAskPrice)] / indexPrice
+            // premium = [max(0, impact_bid_price - index_price) - max(0, index_price - impact_ask_price)] * FUNDING_RATE_TICK / index_price
             let impact_bid_price_gt_index_price = builder.is_gt(
                 impact_bid_price,
                 market_details.index_price,

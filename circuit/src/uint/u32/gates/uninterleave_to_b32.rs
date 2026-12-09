@@ -94,9 +94,6 @@ impl UninterleaveToB32Gate {
     pub const NUM_BITS: usize = 64;
     pub const B: usize = 2; // If we want we can make this a type parameter, as in https://github.com/mir-protocol/plonky2/blob/main/plonky2/src/gates/base_sum.rs
 
-    /// I suspect that we might have to figure out how to prevent the builder from placing these in wirable columns.
-    /// They shouldn't be constants since we have to supply them in the witness.
-    ///
     /// This represents the full binary representation of the interleaved input x
     ///
     /// Make sure the inputs are big-endian — this is out of line with the rest of the plonky2 repo, but we

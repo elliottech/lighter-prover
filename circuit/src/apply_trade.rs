@@ -729,7 +729,7 @@ pub fn calculate_position_change(
     let new_entry_quote_0 = builder.mul(trade_quote_div_trade_base, abs_new_position);
     let new_entry_quote_0 = builder.select(trade_quote_is_positive, new_entry_quote_0, zero);
 
-    // Entry quote + max(tradeQuote, 0)
+    // Entry quote + max(trade_quote, 0)
     let new_entry_quote_1 = builder.mul_add(
         trade_quote_is_positive.target,
         trade_quote.target,
@@ -737,10 +737,10 @@ pub fn calculate_position_change(
     );
 
     let entry_quote_big = builder.target_to_biguint(position.entry_quote);
-    let abs_new_position_big = builder.target_to_biguint(abs_new_position);
+    let abs_new_position_big = builder.biguint_u16_to_biguint(&new_position.position.abs);
     let entry_quote_times_new_position =
         builder.mul_biguint_non_carry(&entry_quote_big, &abs_new_position_big, BIG_U128_LIMBS);
-    let abs_old_position_big = builder.target_to_biguint(abs_old_position);
+    let abs_old_position_big = builder.biguint_u16_to_biguint(&position.position.abs);
     let is_position_reduced = builder.and_not(is_position_sign_same, is_delta_sign_same);
     let zero_biguint = builder.zero_biguint();
     let entry_quote_times_new_position = builder.select_biguint(

@@ -2,8 +2,27 @@
 # will have compiled files and executables
 debug/
 target/
+/scripts/
 
 # MSVC Windows builds of rustc generate these, which store debugging information
 *.pdb
 
+common_circuit_data*
+proof_with_public_inputs*
+verifier_only_circuit_data*
+
+*.bin
+*.r1cs
+*.vk
+*.pk
+*.sol
+outer-wrapper-circuit::*.json
+
+**/.DS_Store
 vendor
+
+artifacts
+
+
+bench/bench
+

@@ -27,6 +27,7 @@ const (
 	SubAccount    = 1
 	PublicPool    = 2
 	InsuranceFund = 3 // Insurance Fund Public Pool
+	StakingPool   = 4 // Lighter Staking Pool
 
 	AssetListSize  = (1 << AssetIndexBits)
 	AssetIndexBits = 6

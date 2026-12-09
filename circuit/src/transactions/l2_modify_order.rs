@@ -334,7 +334,7 @@ impl Verify for L2ModifyOrderTxTarget {
         builder.conditional_assert_true(is_enabled, is_valid_index);
         builder.conditional_assert_not_zero(is_enabled, self.index);
 
-        // If the order is empty, sequencer can give random order index(any order index that belongs to an empty order). But because order is empty,
+        // If the order is empty, the prover can give a random order index(any order index that belongs to an empty order). But because order is empty,
         // "self.success" will still be false because "is_account_order_present" is false.
         let (market_index_from_order, _) = get_market_index_and_order_nonce_from_order_index(
             builder,
@@ -503,7 +503,7 @@ impl Verify for L2ModifyOrderTxTarget {
         }
 
         // only allow order creation if ask nonce < bid nonce, nonces are initially set so that ask nonce is smaller than bid nonce
-        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if orderBook.AskNonce != orderBook.BidNonce is enough
+        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if ask_nonce != bid_nonce is enough
         builder.conditional_assert_not_eq(
             self.success,
             tx_state.market.ask_nonce,
@@ -532,89 +532,6 @@ impl Verify for L2ModifyOrderTxTarget {
             TIMESTAMP_BITS,
         );
         self.success = builder.and(self.success, is_order_expiry_gt_block_created_at);
-
-        // Spot balance check
-        {
-            // let spot_success_flag = builder.and_not(self.success, self.is_perps_market);
-
-            // Check if the new base amount will exceed the matched base amount (initial - remaining)
-            // If so, we calculate old and new locked balances and see if the available asset balance
-            // allows that to happen.
-            // let matched_base_amount = builder.sub(
-            //     tx_state.account_order.initial_base_amount,
-            //     tx_state.account_order.remaining_base_amount,
-            // );
-            // let new_base_amount_gt_matched_amount = builder.is_gt(
-            //     self.base_amount,
-            //     matched_base_amount,
-            //     ORDER_BASE_AMOUNT_BITS,
-            // );
-            // let flag = builder.and(spot_success_flag, new_base_amount_gt_matched_amount);
-
-            // let (old_locked_amount, ask_asset_index) = get_locked_amount_and_ask_asset_index(
-            //     builder,
-            //     flag,
-            //     &tx_state.market,
-            //     tx_state.account_order.remaining_base_amount,
-            //     tx_state.account_order.price,
-            //     tx_state.account_order.is_ask,
-            // );
-
-            // let new_remaining_base_amount = builder.sub(self.base_amount, matched_base_amount);
-            // let (new_locked_amount, _) = get_locked_amount_and_ask_asset_index(
-            //     builder,
-            //     flag,
-            //     &tx_state.market,
-            //     new_remaining_base_amount,
-            //     self.price,
-            //     tx_state.account_order.is_ask,
-            // );
-            // let (locked_amount_delta, old_amount_was_greater) =
-            //     builder.try_sub_biguint(&new_locked_amount, &old_locked_amount);
-            // let new_locked_gte_old = builder.not(BoolTarget::new_unsafe(old_amount_was_greater.0));
-
-            // let is_base_asset = builder.is_equal(
-            //     tx_state.account_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID].index_0,
-            //     ask_asset_index,
-            // );
-
-            // let _spot = builder.constant_u64(PRODUCT_TYPE_SPOT);
-            // let base_asset_available_balance = get_available_asset_balance(
-            //     builder,
-            //     _spot,
-            //     tx_state.asset_indices[BASE_ASSET_ID],
-            //     &tx_state.accounts[OWNER_ACCOUNT_ID],
-            //     &tx_state.account_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID],
-            //     tx_state.is_asset_used_as_margin[OWNER_ACCOUNT_ID][BASE_ASSET_ID],
-            //     &tx_state.risk_infos[OWNER_ACCOUNT_ID].cross_risk_parameters,
-            //     &tx_state.margined_asset[BASE_ASSET_ID],
-            //     &tx_state.account_margined_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID].balance,
-            // );
-            // let quote_asset_available_balance = get_available_asset_balance(
-            //     builder,
-            //     _spot,
-            //     tx_state.asset_indices[QUOTE_ASSET_ID],
-            //     &tx_state.accounts[OWNER_ACCOUNT_ID],
-            //     &tx_state.account_assets[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID],
-            //     tx_state.is_asset_used_as_margin[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID],
-            //     &tx_state.risk_infos[OWNER_ACCOUNT_ID].cross_risk_parameters,
-            //     &tx_state.margined_asset[QUOTE_ASSET_ID],
-            //     &tx_state.account_margined_assets[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID].balance,
-            // );
-
-            // let available_balance = builder.select_biguint(
-            //     is_base_asset,
-            //     &base_asset_available_balance,
-            //     &quote_asset_available_balance,
-            // );
-            // let not_enough_available_balance =
-            //     builder.is_lt_biguint(&available_balance, &locked_amount_delta);
-
-            // let should_be_false =
-            //     builder.multi_and(&[flag, new_locked_gte_old, not_enough_available_balance]);
-
-            // builder.conditional_assert_false(self.success, should_be_false);
-        }
     }
 }
 

@@ -296,7 +296,7 @@ impl Verify for L2BurnSharesTxTarget {
                     &big_usdc_profit_mul_operator_fee,
                     &big_total_shares_mul_usdc_to_collateral_multiplier,
                 );
-                // e.operatorFeeShareAmount <= publicPool.PublicPoolInfo.TotalShares
+                // operator_fee_share_amount <= total_shares
                 let big_operator_fee_share_amount = builder.div_biguint(&a, &big_fee_tick_mul_tav);
                 let operator_fee_share_amount =
                     builder.biguint_to_target_unsafe(&big_operator_fee_share_amount);

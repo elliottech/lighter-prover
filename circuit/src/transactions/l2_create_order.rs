@@ -553,7 +553,7 @@ impl Verify for L2CreateOrderTxTarget {
         }
 
         // Only allow order creation if market is not full, i.e. ask nonce < bid nonce, nonces are initially set so that ask nonce is smaller than bid nonce
-        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if orderBook.AskNonce != orderBook.BidNonce is enough
+        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if ask_nonce != bid_nonce is enough
         builder.conditional_assert_not_eq(
             is_enabled,
             tx_state.market.ask_nonce,
@@ -651,57 +651,6 @@ impl Verify for L2CreateOrderTxTarget {
             let is_quote_in_margin_list =
                 tx_state.assets[QUOTE_ASSET_ID].is_in_margin_list(builder);
             builder.conditional_assert_true(insurance_fund_quote_flag, is_quote_in_margin_list);
-
-            // Make sure user has enough available balance to lock for limit orders
-            // let (amount_to_lock, ask_asset_index) = get_locked_amount_and_ask_asset_index(
-            //     builder,
-            //     flag,
-            //     &tx_state.market,
-            //     self.calculated_base_amount,
-            //     self.price,
-            //     self.is_ask,
-            // );
-            // let is_base_asset = builder.is_equal(
-            //     tx_state.account_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID].index_0,
-            //     ask_asset_index,
-            // );
-
-            // let _spot = builder.constant_u64(PRODUCT_TYPE_SPOT);
-            // let base_asset_available_balance = get_available_asset_balance(
-            //     builder,
-            //     _spot,
-            //     tx_state.asset_indices[BASE_ASSET_ID],
-            //     &tx_state.accounts[OWNER_ACCOUNT_ID],
-            //     &tx_state.account_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID],
-            //     tx_state.is_asset_used_as_margin[OWNER_ACCOUNT_ID][BASE_ASSET_ID],
-            //     &tx_state.risk_infos[OWNER_ACCOUNT_ID].cross_risk_parameters,
-            //     &tx_state.margined_asset[BASE_ASSET_ID],
-            //     &tx_state.account_margined_assets[OWNER_ACCOUNT_ID][BASE_ASSET_ID].balance,
-            // );
-            // let quote_asset_available_balance = get_available_asset_balance(
-            //     builder,
-            //     _spot,
-            //     tx_state.asset_indices[QUOTE_ASSET_ID],
-            //     &tx_state.accounts[OWNER_ACCOUNT_ID],
-            //     &tx_state.account_assets[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID],
-            //     tx_state.is_asset_used_as_margin[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID],
-            //     &tx_state.risk_infos[OWNER_ACCOUNT_ID].cross_risk_parameters,
-            //     &tx_state.margined_asset[QUOTE_ASSET_ID],
-            //     &tx_state.account_margined_assets[OWNER_ACCOUNT_ID][QUOTE_ASSET_ID].balance,
-            // );
-            // let available_balance = builder.select_biguint(
-            //     is_base_asset,
-            //     &base_asset_available_balance,
-            //     &quote_asset_available_balance,
-            // );
-            // let spot_balance_check_inv =
-            //     builder.multi_or(&[is_ioc, order_type_target.is_twap_order]);
-            // let spot_balance_check_flag = builder.and_not(flag, spot_balance_check_inv);
-            // builder.conditional_assert_lte_biguint(
-            //     spot_balance_check_flag,
-            //     &amount_to_lock,
-            //     &available_balance,
-            // );
         }
 
         // Perps validations
@@ -760,7 +709,7 @@ impl Apply for L2CreateOrderTxTarget {
 
         // Margin mode coercion / margin_set_flag locking is handled inside
         // increment_order_count_in_place (pending orders here, in-progress orders via the matching
-        // engine when they rest) and in apply_trade on fills, mirroring coerceUnsetMarginMode.
+        // engine when they rest) and in apply_trade on fills.
 
         // Set new market
         let ask_nonce_plus_one = builder.add(tx_state.market.ask_nonce, one);

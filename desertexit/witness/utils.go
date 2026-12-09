@@ -396,10 +396,7 @@ func getUsdcBalanceForWitness(
 	}
 
 	// If main account is public pool, return only operator's share of the TAV.
-	if mainAccount.AccountType == PublicPool || mainAccount.AccountType == InsuranceFund {
-		if mainAccount.PublicPoolInfo.TotalShares == 0 {
-			return new(big.Int).SetInt64(0)
-		}
+	if isPoolAccountType(mainAccount.AccountType) && mainAccount.PublicPoolInfo.TotalShares != 0 {
 		totalShares := new(big.Int).SetInt64(mainAccount.PublicPoolInfo.TotalShares)
 		operatorShares := new(big.Int).SetInt64(mainAccount.PublicPoolInfo.OperatorShares)
 		mainAccountTav = DivBig(MulBig(mainAccountTav, operatorShares), totalShares)
@@ -408,6 +405,46 @@ func getUsdcBalanceForWitness(
 	}
 
 	return DivBig(mainAccountTav, USDCToCollateralMultiplierBig)
+}
+
+func isPoolAccountType(accountType uint8) bool {
+	return accountType == PublicPool || accountType == InsuranceFund || accountType == StakingPool
+}
+
+func getAssetBalanceForWitness(accounts [DesertWitnessAccounts]*PubdataAccountWitness, assetIndex int16) *big.Int {
+	mainAccount := accounts[0]
+
+	balance, exists := mainAccount.AggregatedBalances[assetIndex]
+	if !exists {
+		balance = big.NewInt(0)
+	}
+
+	for i, poolShare := range mainAccount.PublicPoolShares {
+		poolAccount := accounts[i+1]
+		if poolShare.ShareAmount == 0 || poolAccount.PublicPoolInfo.TotalShares == 0 {
+			continue
+		}
+		poolBalance, exists := poolAccount.AggregatedBalances[assetIndex]
+		if !exists || poolBalance.Sign() < 0 {
+			continue
+		}
+		balance = AddBig(balance, DivBig(
+			MulBig(poolBalance, big.NewInt(poolShare.ShareAmount)),
+			big.NewInt(poolAccount.PublicPoolInfo.TotalShares),
+		))
+	}
+
+	if balance.Sign() < 0 {
+		return big.NewInt(0)
+	}
+
+	if isPoolAccountType(mainAccount.AccountType) && mainAccount.PublicPoolInfo.TotalShares != 0 {
+		totalShares := big.NewInt(mainAccount.PublicPoolInfo.TotalShares)
+		operatorShares := big.NewInt(mainAccount.PublicPoolInfo.OperatorShares)
+		balance = DivBig(MulBig(balance, operatorShares), totalShares)
+	}
+
+	return balance
 }
 
 func getPositionsTavComponent(
@@ -492,6 +529,9 @@ func getPublicPoolsTavComponent(
 		}
 		poolExtendedCollateral := MulBig(poolUsdcBalance, USDCToCollateralMultiplierBig)
 		poolValue := AddBig(poolPositionsTavComponent, poolExtendedCollateral)
+		if poolValue.Sign() < 0 {
+			poolValue = big.NewInt(0)
+		}
 
 		var bigShareAmount *big.Int
 		if poolAccount.PublicPoolInfo.TotalShares == 0 {

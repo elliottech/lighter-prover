@@ -292,7 +292,7 @@ impl Verify for L2MintSharesTxTarget {
                 )
                 .share_amount;
 
-            // stakedLitAmount is in base amount, needs to be divided by 10^lit_decimals to find how many LIT tokens are staked
+            // staked_lit_amount is in base amount, needs to be divided by 10^lit_decimals to find how many LIT tokens are staked
             let staked_lit_amount = get_shares_asset_value_for_staking_pool(
                 builder,
                 tx_state.accounts[SYSTEM_CONFIG_ACCOUNT_ID]

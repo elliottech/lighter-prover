@@ -509,28 +509,28 @@ lazy_static! {
     static ref APPROVE_INTEGRATOR_L1_SIGNATURE_TEMPLATE_BYTES: Vec<Vec<u8>> = [
         // 26 - "\x19Ethereum Signed Message:\n"
         // 3 - "%d" (body len)
-        // 9 - "Approve Integrator\n"
-        b"\x19Ethereum Signed Message:\n425Approve Integrator\n".to_vec(), // 38 bytes
+        // 19 - "Approve Integrator\n"
+        b"\x19Ethereum Signed Message:\n425Approve Integrator\n".to_vec(), // 48 bytes
         b"\nnonce: ".to_vec(), // 8 bytes
-        // nonceHex -> 10 bytes
+        // nonce hex -> 18 bytes
         b"\naccount index: ".to_vec(), // 16 bytes
-        // accountIndexHex -> 10 bytes
+        // account_index hex -> 18 bytes
         b"\napi key index: ".to_vec(), // 16 bytes
-        // apiKeyIndexHex -> 10 bytes
+        // api_key_index hex -> 18 bytes
         b"\nintegrator account index: ".to_vec(),
-        // integratorAccountIndexHex -> 10 bytes
+        // integrator_account_index hex -> 18 bytes
         b"\nmax perps taker fee: ".to_vec(),
-        // maxPerpsTakerFeeHex -> 10 bytes
+        // max_perps_taker_fee hex -> 18 bytes
         b"\nmax perps maker fee: ".to_vec(),
-        // maxPerpsMakerFeeHex -> 10 bytes
+        // max_perps_maker_fee hex -> 18 bytes
         b"\nmax spot taker fee: ".to_vec(),
-        // maxSpotTakerFeeHex -> 10 bytes
+        // max_spot_taker_fee hex -> 18 bytes
         b"\nmax spot maker fee: ".to_vec(),
-        // maxSpotMakerFeeHex -> 10 bytes
+        // max_spot_maker_fee hex -> 18 bytes
         b"\napproval expiry: ".to_vec(),
-        // approvalExpiryHex -> 10 bytes
+        // approval_expiry hex -> 18 bytes
         b"\nchainId: ".to_vec(), // 10 bytes
-        // chainIdHex -> 10 bytes
+        // chain_id hex -> 18 bytes
         b"\nOnly sign this message for a trusted client!".to_vec(), // 45 bytes
     ].to_vec();
 }

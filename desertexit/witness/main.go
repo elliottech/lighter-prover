@@ -212,8 +212,8 @@ func main() {
 	totalBalance := big.NewInt(0)
 	if assetIndex == USDCAssetIndex {
 		totalBalance = getUsdcBalanceForWitness(accounts, allPublicMarketDetails, binaryOptionsPositions)
-	} else if assetBal, exists := accounts[0].AggregatedBalances[assetIndex]; exists {
-		totalBalance = assetBal
+	} else {
+		totalBalance = getAssetBalanceForWitness(accounts, assetIndex)
 	}
 
 	desertWitness := &DesertWitness{

@@ -241,7 +241,7 @@ impl TxTarget {
 
         let mut owner_position_bucket_hashes =
             self.accounts_before[OWNER_ACCOUNT_ID].get_position_bucket_hashes(builder);
-        let (old_owner_account_hash, _, owner_account_is_empty) =
+        let (old_owner_account_hash, old_owner_account_pub_data_hash, owner_account_is_empty) =
             self.accounts_before[OWNER_ACCOUNT_ID].hash(builder, &owner_position_bucket_hashes);
         let empty_market_pub_data_root = builder.constant_hash(EMPTY_MARKET_DATA_TREE_ROOT);
         builder.conditional_assert_eq_hash(
@@ -378,6 +378,7 @@ impl TxTarget {
             tx_state,
             self.old_account_tree_root,
             old_owner_account_hash,
+            old_owner_account_pub_data_hash,
             &owner_position_bucket_hashes,
         );
 
@@ -868,6 +869,7 @@ impl TxTarget {
         tx_state: &TxState,
         account_tree_root_before: HashOutTarget,
         old_owner_account_hash: HashOutTarget,
+        old_owner_account_pub_data_hash: HashOutTarget,
         owner_position_bucket_hashes: &[[HashOutTarget; POSITION_HASH_BUCKET_COUNT]; 2],
     ) -> HashOutTarget {
         let account_merkle_path = account_index_to_merkle_path(
@@ -883,8 +885,10 @@ impl TxTarget {
             account_merkle_path,
         );
 
-        let (new_account_hash, _, _) =
+        let (new_account_hash, new_account_pub_data_hash, _) =
             tx_state.accounts[OWNER_ACCOUNT_ID].hash(builder, owner_position_bucket_hashes);
+        // Light txs keep the old account pub data root, so the owner's pub data leaf must not change
+        builder.connect_hashes(old_owner_account_pub_data_hash, new_account_pub_data_hash);
 
         recalculate_root(
             builder,

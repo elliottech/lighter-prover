@@ -225,12 +225,18 @@ impl Field for ECgFp5Scalar {
         Self([n.0, n.1 as u64, 0, 0, 0])
     }
 
-    fn from_noncanonical_u64(_n: u64) -> Self {
-        todo!()
+    #[inline]
+    fn from_noncanonical_u64(n: u64) -> Self {
+        Self([n, 0, 0, 0, 0])
     }
 
-    fn from_noncanonical_i64(_n: i64) -> Self {
-        todo!()
+    #[inline]
+    fn from_noncanonical_i64(n: i64) -> Self {
+        if n < 0 {
+            -Self::from_canonical_u64(n.unsigned_abs())
+        } else {
+            Self::from_canonical_u64(n as u64)
+        }
     }
 }
 

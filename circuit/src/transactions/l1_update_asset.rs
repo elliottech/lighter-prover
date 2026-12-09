@@ -45,7 +45,7 @@ pub struct L1UpdateAssetTx {
     pub index_price_divider: i64,
 
     #[serde(rename = "ip", default)]
-    pub index_price: i64, // Given by sequencer
+    pub index_price: i64, // Witness input
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]

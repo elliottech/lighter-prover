@@ -31,7 +31,7 @@ use log::Level;
 use num::BigUint;
 use plonky2::field::types::Field;
 use plonky2::hash::hash_types::{HashOut, HashOutTarget, RichField};
-use plonky2::iop::target::Target;
+use plonky2::iop::target::{BoolTarget, Target};
 use plonky2::iop::witness::{PartialWitness, WitnessWrite};
 use plonky2::plonk::circuit_data::{CircuitConfig, CircuitData};
 use plonky2::plonk::config::Hasher;
@@ -326,7 +326,34 @@ impl InnerDesertExitCircuit {
             .connect_hashes(state_root, self.target.state_root);
     }
 
-    fn get_usdc_balance(&mut self) -> BigIntTarget {
+    fn validate_total_balance(&mut self) {
+        let is_usdc = self
+            .builder
+            .is_equal_constant(self.target.asset_index, USDC_ASSET_INDEX);
+        let usdc_to_collateral_multiplier = self
+            .builder
+            .constant_biguint(&BigUint::from(USDC_TO_COLLATERAL_MULTIPLIER));
+        let one = self.builder.one_biguint();
+        let multiplier = self
+            .builder
+            .select_biguint(is_usdc, &usdc_to_collateral_multiplier, &one);
+
+        let mut asset_balances = vec![self.builder.zero_bigint(); DESERT_NUM_ACCOUNTS];
+        for i in MIN_ASSET_INDEX..=MAX_ASSET_INDEX {
+            if i == USDC_ASSET_INDEX {
+                continue;
+            }
+            let i_target = self.builder.constant_u64(i);
+            let is_equal = self.builder.is_equal(self.target.asset_index, i_target);
+            for j in 0..DESERT_NUM_ACCOUNTS {
+                asset_balances[j] = self.builder.select_bigint(
+                    is_equal,
+                    &self.target.accounts[j].aggregated_assets[i as usize],
+                    &asset_balances[j],
+                );
+            }
+        }
+
         // Aggregate usdc from positions, pools, and aggregated collateral.
         let mut usdc_balance = {
             let positions_usdc_component =
@@ -346,7 +373,11 @@ impl InnerDesertExitCircuit {
                 &binary_options_usdc_component,
                 BIG_U128_LIMBS,
             );
-            let pools_usdc_component = self.get_usdc_component_from_pools();
+            let own_balance =
+                self.builder
+                    .select_bigint(is_usdc, &usdc_except_pools, &asset_balances[0]);
+            let pools_usdc_component =
+                self.get_component_from_pools(is_usdc, &multiplier, &asset_balances);
 
             self.builder
                 .println_bigint(&positions_usdc_component, "Positions usdc Component");
@@ -357,11 +388,8 @@ impl InnerDesertExitCircuit {
             self.builder
                 .println_bigint(&pools_usdc_component, "Public Pools usdc Component");
 
-            self.builder.add_bigint_non_carry(
-                &usdc_except_pools,
-                &pools_usdc_component,
-                BIG_U128_LIMBS,
-            )
+            self.builder
+                .add_bigint_non_carry(&own_balance, &pools_usdc_component, BIG_U128_LIMBS)
         };
 
         // Negative to zero
@@ -375,7 +403,7 @@ impl InnerDesertExitCircuit {
         self.builder
             .println_bigint(&usdc_balance, "Main Account usdc (extended)");
 
-        // If main account is a pool: usdc = (usdc * operatorShares) / totalShares
+        // If main account is a pool: usdc = (usdc * operator_shares) / total_shares
         usdc_balance = {
             let operator_shares_big = self
                 .builder
@@ -407,54 +435,34 @@ impl InnerDesertExitCircuit {
                 self.target.accounts[0].account_type,
                 INSURANCE_FUND_ACCOUNT_TYPE as u64,
             );
-            let is_pool_operator = self.builder.or(is_public_pool, is_insurance_fund);
+            let is_staking_pool = self.builder.is_equal_constant(
+                self.target.accounts[0].account_type,
+                LIGHTER_STAKING_POOL_ACCOUNT_TYPE as u64,
+            );
+            let is_pool_operator =
+                self.builder
+                    .multi_or(&[is_public_pool, is_insurance_fund, is_staking_pool]);
+            let is_total_shares_zero = self
+                .builder
+                .is_zero(self.target.accounts[0].public_pool_info.total_shares);
+            let is_pool_operator = self.builder.and_not(is_pool_operator, is_total_shares_zero);
             self.builder
                 .select_bigint(is_pool_operator, &proportioned_pool_usdc, &usdc_balance)
         };
 
         // Divide back the multiplier
-        let usdc_to_collateral_multiplier = self
-            .builder
-            .constant_biguint(&BigUint::from(USDC_TO_COLLATERAL_MULTIPLIER));
-        usdc_balance.abs = self
-            .builder
-            .div_biguint(&usdc_balance.abs, &usdc_to_collateral_multiplier);
-
-        usdc_balance
-    }
-
-    fn validate_total_balance(&mut self) {
-        let mut balance = self.get_usdc_balance();
-
-        let zero_bigint = self.builder.zero_bigint();
-        for i in MIN_ASSET_INDEX..=MAX_ASSET_INDEX {
-            if i == USDC_ASSET_INDEX {
-                continue;
-            }
-            let i_target = self.builder.constant_u64(i);
-            let is_equal = self.builder.is_equal(self.target.asset_index, i_target);
-
-            balance = self.builder.select_bigint(
-                is_equal,
-                &self.target.accounts[0].aggregated_assets[i as usize],
-                &balance,
-            );
-        }
-
-        let is_positive = self.builder.is_sign_positive(balance.sign);
-        balance = self
-            .builder
-            .select_bigint(is_positive, &balance, &zero_bigint);
+        usdc_balance.abs = self.builder.div_biguint(&usdc_balance.abs, &multiplier);
 
         self.builder
-            .connect_biguint(&balance.abs, &self.target.balance);
+            .connect_biguint(&usdc_balance.abs, &self.target.balance);
     }
 
-    fn get_usdc_component_from_pools(&mut self) -> BigIntTarget {
-        let usdc_to_collateral_multiplier = self
-            .builder
-            .constant_biguint(&BigUint::from(USDC_TO_COLLATERAL_MULTIPLIER));
-
+    fn get_component_from_pools(
+        &mut self,
+        is_usdc: BoolTarget,
+        multiplier: &BigUintTarget,
+        asset_balances: &[BigIntTarget],
+    ) -> BigIntTarget {
         let mut total_pool_value = self.builder.zero_bigint();
         for i in 1..DESERT_NUM_ACCOUNTS {
             let main_account = self.target.accounts[0].clone();
@@ -472,6 +480,19 @@ impl InnerDesertExitCircuit {
                     BIG_U128_LIMBS,
                 )
             };
+            let pool_total_account_value =
+                self.builder
+                    .select_bigint(is_usdc, &pool_total_account_value, &asset_balances[i]);
+            let pool_total_account_value = {
+                let zero_bigint = self.builder.zero_bigint();
+                let is_pool_value_negative =
+                    self.builder.is_sign_negative(pool_total_account_value.sign);
+                self.builder.select_bigint(
+                    is_pool_value_negative,
+                    &zero_bigint,
+                    &pool_total_account_value,
+                )
+            };
 
             let big_share_amount = self
                 .builder
@@ -485,18 +506,18 @@ impl InnerDesertExitCircuit {
             let total_shares = self
                 .builder
                 .target_to_biguint(pool_account.public_pool_info.total_shares);
-            let total_shares_mul_usdc_to_collateral_multiplier = self
-                .builder
-                .mul_biguint(&total_shares, &usdc_to_collateral_multiplier);
+            let total_shares_mul_multiplier = self.builder.mul_biguint(&total_shares, multiplier);
 
             let mut value = self.builder.euclidian_div_by_biguint(
                 &share_amount_mul_total_account_value,
-                &total_shares_mul_usdc_to_collateral_multiplier,
+                &total_shares_mul_multiplier,
                 BIG_U160_LIMBS,
             );
             value.abs = self.builder.trim_biguint(&value.abs, BIG_U96_LIMBS);
 
-            let extended_value = self.usdc_to_extended_usdc(&value);
+            let extended_value =
+                self.builder
+                    .mul_bigint_with_biguint_non_carry(&value, multiplier, BIG_U96_LIMBS);
 
             total_pool_value = self.builder.add_bigint_non_carry(
                 &total_pool_value,
@@ -733,4 +754,53 @@ fn calculate_exit_commitment(
     elems.extend_from_slice(&balance_bytes);
 
     builder.keccak256_circuit(elems)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use anyhow::Result;
+    use circuit::types::config::CIRCUIT_CONFIG;
+
+    use super::*;
+
+    #[test]
+    fn test_inner_desert_if_witness_exists() -> Result<()> {
+        let _ = env_logger::try_init_from_env(
+            env_logger::Env::default().filter_or(env_logger::DEFAULT_FILTER_ENV, "info"),
+        );
+
+        let witness_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../artifacts/desertwitness.json");
+        let witness_bytes = fs::read_to_string(&witness_path);
+        if witness_bytes.is_err() {
+            return Ok(());
+        }
+
+        std::thread::Builder::new()
+            .name("inner_desert_test".into())
+            .stack_size(64 * 1024 * 1024) // 64MB stack
+            .spawn(|| -> Result<()> {
+                let witness: std::result::Result<Box<InnerDesertExitWitness<F>>, _> =
+                    serde_json::from_str::<InnerDesertExitWitness<F>>(&witness_bytes.unwrap())
+                        .map(Box::new);
+                if witness.is_err() {
+                    return Ok(());
+                }
+                let _witness = witness.unwrap();
+
+                let inner_circuit = InnerDesertExitCircuit::define(CIRCUIT_CONFIG);
+                let inner_circuit_data = inner_circuit.builder.build::<C>();
+
+                inner_circuit_data.verify(InnerDesertExitCircuit::prove(
+                    &inner_circuit.target,
+                    &inner_circuit_data,
+                    &_witness,
+                )?)
+            })
+            .unwrap()
+            .join()
+            .unwrap()
+    }
 }

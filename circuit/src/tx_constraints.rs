@@ -2070,9 +2070,13 @@ impl TxTarget {
                     BIG_U96_LIMBS,
                 );
 
-                // Don't apply collateral delta if sender and receiver are the same
-                collateral_delta = builder
-                    .mul_bigint_by_bool(&collateral_delta, tx_state.is_sender_receiver_different);
+                // Don't apply collateral delta to the receiver if sender and receiver are the same
+                if i == RECEIVER_ACCOUNT_ID {
+                    collateral_delta = builder.mul_bigint_by_bool(
+                        &collateral_delta,
+                        tx_state.is_sender_receiver_different,
+                    );
+                }
             }
 
             // Apply collateral delta to usdc asset balance
@@ -3889,10 +3893,7 @@ impl TxTarget {
         old_margined_assets: &[MarginedAssetTarget; NB_ASSETS_PER_TX],
         new_margined_assets: &[MarginedAssetTarget; NB_ASSETS_PER_TX],
     ) -> ([AssetTarget; ASSET_LIST_SIZE], Vec<MarginedAssetTarget>) {
-        let (diff0, diff1) = (
-            diff_assets(builder, &new_assets[0], &old_assets[0]),
-            diff_assets(builder, &new_assets[1], &old_assets[1]),
-        );
+        let diff = diff_assets(builder, &new_assets[0], &old_assets[0]);
         let new_all_assets: [AssetTarget; ASSET_LIST_SIZE] = (0..ASSET_LIST_SIZE as u64)
             .map(|asset_index| {
                 let mut asset = all_assets[asset_index as usize].clone();
@@ -3901,13 +3902,8 @@ impl TxTarget {
                 }
 
                 let asset_index_target = builder.constant_u64(asset_index);
-                for i in 0..NB_ASSETS_PER_TX {
-                    let is_current_asset =
-                        builder.is_equal(asset_index_target, self.asset_indices[i]);
-                    let diff = if i == 0 { &diff0 } else { &diff1 };
-
-                    asset = apply_diff_assets(builder, is_current_asset, diff, &asset);
-                }
+                let is_current_asset = builder.is_equal(asset_index_target, self.asset_indices[0]);
+                asset = apply_diff_assets(builder, is_current_asset, &diff, &asset);
 
                 asset
             })

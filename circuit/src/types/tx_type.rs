@@ -415,7 +415,7 @@ impl TxTypeTargets {
         );
 
         // For transactions that performs actions on sub-accounts, the second account index must be a valid sub-account index.
-        // Since this check is performed here, transaction executors do not need to peform this check again.
+        // Since this check is performed here, the individual transaction circuits do not need to perform it again.
         let min_sub_account_index = builder.constant_i64(MIN_SUB_ACCOUNT_INDEX);
         builder.conditional_assert_lte(
             self.is_sub_account_tx,

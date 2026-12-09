@@ -118,7 +118,7 @@ impl Verify for L2CancelOrderTxTarget {
         builder.conditional_assert_true(is_enabled, is_valid_index);
         builder.conditional_assert_not_zero(is_enabled, self.index);
 
-        // If the order is empty, sequencer can give random order index(any order index that belongs to an empty order). But because order is empty,
+        // If the order is empty, the prover can give a random order index(any order index that belongs to an empty order). But because order is empty,
         // "self.success" will still be false because "is_account_order_present" is false.
         let (market_index_from_order, _) = get_market_index_and_order_nonce_from_order_index(
             builder,

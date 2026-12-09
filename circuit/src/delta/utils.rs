@@ -151,7 +151,7 @@ pub fn pack_position(
     ]
 }
 
-// hasL1AddressNum | (hasPublicPoolInfoNum << 1) | (delta.AccountType << 2)
+// has_l1_address | (has_public_pool_info << 1) | (account_type << 2)
 pub fn pack_conditionals_with_account_type(
     builder: &mut Builder,
     l1_address_delta: &BigUintTarget,

@@ -158,6 +158,29 @@ impl Verify for L2ApproveIntegratorTxTarget {
             tx_state.api_key.api_key_index,
         );
 
+        // Integrator must be a master, sub or treasury sub account, and not the treasury or the insurance fund operator
+        let integrator_account_type = tx_state.accounts[INTEGRATOR_ACCOUNT_ID].account_type;
+        let is_master =
+            builder.is_equal_constant(integrator_account_type, MASTER_ACCOUNT_TYPE as u64);
+        let is_sub = builder.is_equal_constant(integrator_account_type, SUB_ACCOUNT_TYPE as u64);
+        let is_treasury_sub =
+            builder.is_equal_constant(integrator_account_type, TREASURY_SUB_ACCOUNT_TYPE as u64);
+        let is_valid_integrator_type = builder.multi_or(&[is_master, is_sub, is_treasury_sub]);
+        builder.conditional_assert_true(is_enabled, is_valid_integrator_type);
+        let treasury_account_index = builder.constant_u64(TREASURY_ACCOUNT_INDEX as u64);
+        builder.conditional_assert_not_eq(
+            is_enabled,
+            self.integrator_account_index,
+            treasury_account_index,
+        );
+        let insurance_fund_operator_account_index =
+            builder.constant_u64(INSURANCE_FUND_OPERATOR_ACCOUNT_INDEX as u64);
+        builder.conditional_assert_not_eq(
+            is_enabled,
+            self.integrator_account_index,
+            insurance_fund_operator_account_index,
+        );
+
         // Revoking approval requires all fees to be zero AND expiry to be zero.
         // 0-fee integrators (fees=0, expiry>0) are allowed and skip L1 signature.
         // Fees are range checked to be <= FEE_TICK so this addition won't overflow.

@@ -431,9 +431,8 @@ impl RiskParametersTarget {
     }
 
     pub fn is_valid_risk_change(&self, builder: &mut Builder, new: &Self) -> BoolTarget {
-        // 1. If new account collateral is not within [-2^96, 2^96], return false
-        // 2. If the account is below initial margin requirement, health should improve
-        // 3. If the account is above initial margin, it should stay above initial margin requirement
+        // 1. If the account is below initial margin requirement, health should improve
+        // 2. If the account is above initial margin, it should stay above initial margin requirement
 
         let is_healthy_before = self.is_healthy(builder);
         let is_health_improved = self.is_health_improved(builder, new);
@@ -554,7 +553,7 @@ impl RiskParametersTarget {
                 )
             };
             // Quotients are constrained to BIG_U96_LIMBS directly; dividends are zero unless
-            // the non-USDC flag is set, in which case the executor guarantees the bound.
+            // the non-USDC flag is set.
             let old_asset_ltv =
                 builder.div_bigint_by_biguint_trimmed(&old_multiplier_ltv, &divider, BIG_U96_LIMBS);
             let old_asset_lt =
@@ -1210,7 +1209,7 @@ fn get_base_total_asset_values(
     // Insurance funds hold non-USDC margined assets as spot, not as perps margin.
     // Their holdings contribute to the raw total portfolio value (share valuation)
     // but are excluded from the LTV-discounted account value and the liquidation
-    // threshold, matching the backend's getBaseSuppliedTotalAssetValues.
+    // threshold.
     let not_insurance_fund = builder.not(is_insurance_fund);
 
     let mut total_portfolio_asset_value = UnsafeBigTarget {

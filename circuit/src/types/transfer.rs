@@ -557,27 +557,27 @@ lazy_static! {
         // 9 - "Transfer\n"
         b"\x19Ethereum Signed Message:\n386Transfer\n".to_vec(), // 38 bytes
         b"\nnonce: ".to_vec(), // 8 bytes
-        // nonceHex -> 18 bytes
+        // nonce hex -> 18 bytes
         b"\nfrom: ".to_vec(), // 7 bytes
-        // accountIndexHex -> 18 bytes
+        // account_index hex -> 18 bytes
         b" (route ".to_vec(), // 8 bytes
-        // fromRouteTypeHex -> 18 bytes
+        // from_route_type hex -> 18 bytes
         b")\napi key: ".to_vec(), // 11 bytes
-        // apiKeyIndexHex -> 18 bytes
+        // api_key_index hex -> 18 bytes
         b"\nto: ".to_vec(), // 5 bytes
-        // accountIndexHex -> 18 bytes
+        // account_index hex -> 18 bytes
         b" (route ".to_vec(), // 8 bytes
-        // toRouteTypeHex -> 18 bytes
+        // to_route_type hex -> 18 bytes
         b")\nasset: ".to_vec(), // 9 bytes
-        // assetIndexHex -> 18 bytes
+        // asset_index hex -> 18 bytes
         b"\namount: ".to_vec(), // 9 bytes
-        // accountIndexHex -> 18 bytes
+        // amount hex -> 18 bytes
         b"\nfee: ".to_vec(), // 6 bytes
-        // feeHex -> 18 bytes
+        // fee hex -> 18 bytes
         b"\nchainId: ".to_vec(), // 10 bytes
-        // chainIdHex -> 18 bytes
+        // chain_id hex -> 18 bytes
         b"\nmemo: ".to_vec(), // 7 bytes
-        // memoHex -> 64 bytes
+        // memo hex -> 64 bytes
         b"\nOnly sign this message for a trusted client!".to_vec(), // 45 bytes
     ].to_vec();
 }

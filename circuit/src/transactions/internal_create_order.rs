@@ -412,7 +412,7 @@ impl Verify for InternalCreateOrderTxTarget {
                 // Check for twap orders:
                 // - if ask(sell) order.price <= tx.price (-1 or 0)
                 // - if bid(buy) order.price >= tx.price (0 or 1)
-                // - !(txInfo.BaseAmount > order.RemainingBaseAmount && txInfo.BaseAmount > types.MinOrderBaseAmount)
+                // - !(tx.base_amount > order.remaining_base_amount && tx.base_amount > 1)
                 let is_ask_twap_flag = builder.and(trigger_status_twap_flag, is_ask_twap_order);
                 builder.conditional_assert_not_eq(
                     is_ask_twap_flag,

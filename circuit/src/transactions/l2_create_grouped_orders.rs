@@ -762,7 +762,7 @@ impl Apply for L2CreateGroupedOrdersTxTarget {
 
         // Margin mode coercion / margin_set_flag locking is handled inside
         // increment_order_count_in_place (pending orders) and the matching engine when in-progress
-        // orders rest, plus apply_trade on fills, mirroring coerceUnsetMarginMode.
+        // orders rest, plus apply_trade on fills.
 
         let mut order_instructions: [BaseRegisterInfoTarget; MAX_NB_GROUPED_ORDERS] =
             array::from_fn(|_| BaseRegisterInfoTarget::default());

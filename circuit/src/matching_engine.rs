@@ -528,7 +528,7 @@ pub fn execute_matching(builder: &mut Builder, tx_state: &mut TxState, timestamp
 
     // Binary options integrator fees follow the same price curve as the market fees.
     // The signed fee is the rate as P -> 0, the trade pays fee * (cap - price) / cap on the notional,
-    // which is the integer division the committer does in statedb.ScaleBinaryOptionsFee.
+    // using integer division.
     // Other market types keep the signed fee as is.
     let [integrator_taker_fee, integrator_maker_fee] = {
         let cap = tx_state.market.settlement_cap;
@@ -1127,6 +1127,19 @@ pub fn execute_matching(builder: &mut Builder, tx_state: &mut TxState, timestamp
         let total_fee = builder.add_signed(tx_state.taker_fee, tx_state.maker_fee);
         let is_total_fee_non_negative = builder.is_non_negative(total_fee);
         builder.conditional_assert_true(update_status_flags, is_total_fee_non_negative);
+
+        // Spot fees are charged in the asset each side receives, so each side's bucket plus
+        // integrator fee must be non-negative on its own
+        let is_spot = builder.is_equal_constant(tx_state.market.market_type, MARKET_TYPE_SPOT);
+        let spot_flag = builder.and(update_status_flags, is_spot);
+        let spot_taker_fee =
+            SignedTarget::new_unsafe(builder.add(tx_state.taker_fee.target, integrator_taker_fee));
+        let spot_maker_fee =
+            SignedTarget::new_unsafe(builder.add(tx_state.maker_fee.target, integrator_maker_fee));
+        let is_taker_fee_non_negative = builder.is_non_negative(spot_taker_fee);
+        let is_maker_fee_non_negative = builder.is_non_negative(spot_maker_fee);
+        builder.conditional_assert_true(spot_flag, is_taker_fee_non_negative);
+        builder.conditional_assert_true(spot_flag, is_maker_fee_non_negative);
 
         let liquidation_flag = builder.and(update_status_flags, is_liquidation_order);
         {
@@ -2668,7 +2681,7 @@ fn is_valid_non_perps_trade(
 
     // Update risks if any asset is used as margin.
     // Insurance fund spot trades skip risk updates: non-USDC deltas go to
-    // MarginBalance but are not perps margin, and USDC deltas go to strategy-1
+    // margin_balance but are not perps margin, and USDC deltas go to strategy-1
     // while risk uses strategy-0 (unchanged), so the update would be a no-op.
     let is_taker_insurance_fund_for_risk = builder.is_equal_constant(
         tx_state.accounts[TAKER_ACCOUNT_ID].account_type,

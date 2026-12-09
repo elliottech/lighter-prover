@@ -546,18 +546,18 @@ lazy_static! {
         b"\x19Ethereum Signed Message:\n255Register Lighter Account\n\npubkey: 0x".to_vec(), // 65 bytes
         // L2 pubkey -> 80 bytes (Schnorr), 66 bytes (ECDSA)
         b"\nnonce: ".to_vec(), // 8 bytes
-        // nonceHex -> 18 bytes
+        // nonce hex -> 18 bytes
         b"\naccount index: ".to_vec(), // 16 bytes
-        // accountIndexHex -> 18 bytes
+        // account_index hex -> 18 bytes
         b"\napi key index: ".to_vec(), // 16 bytes
-        // apiKeyIndexHex -> 18 bytes
+        // api_key_index hex -> 18 bytes
         // Schnorr tail -> 45 bytes
         b"\nOnly sign this message for a trusted client!".to_vec(), // 45 bytes
         // ECDSA tail -> 14 + 45 bytes
         b"\nexpired at: ".to_vec(), // 13 bytes
-        // expiredAtHex -> 18 bytes
+        // expired_at hex -> 18 bytes
         b"\nchainId: ".to_vec(), // 10 bytes
-        // chainIdHex -> 18 bytes
+        // chain_id hex -> 18 bytes
     ].to_vec();
 }
 

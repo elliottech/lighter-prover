@@ -95,6 +95,12 @@ where
                 "new_public_market_details_hash",
                 &self.new_public_market_details_hash,
             )
+            .field("change_pub_key_message", &self.change_pub_key_message)
+            .field("transfer_message", &self.transfer_message)
+            .field(
+                "approve_integrator_message",
+                &self.approve_integrator_message,
+            )
             .finish()
     }
 }

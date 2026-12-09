@@ -235,7 +235,7 @@ impl Verify for L1CreateOrderTxTarget {
         self.success = builder.and(self.success, is_price_oracle_set);
 
         // Only allow order creation if market is not full, i.e. ask nonce < bid nonce, nonces are initially set so that ask nonce is smaller than bid nonce
-        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if orderBook.AskNonce != orderBook.BidNonce is enough
+        // since only the order creation can change one of the ask or bid nonces by exactly one, checking if ask_nonce != bid_nonce is enough
         let is_order_book_full =
             builder.is_equal(tx_state.market.ask_nonce, tx_state.market.bid_nonce);
         self.success = builder.and_not(self.success, is_order_book_full);

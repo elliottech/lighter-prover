@@ -184,7 +184,7 @@ impl Verify for L1DepositTxTarget {
         builder.range_check_biguint(&self.amount, MAX_EXCHANGE_USDC_BITS);
         builder.range_check_biguint(&self.accepted_amount, MAX_EXCHANGE_USDC_BITS);
 
-        // Sequencer is allowed to accept only a portion of the USDC amount
+        // The accepted amount can be only a portion of the USDC amount
         builder.conditional_assert_lte_biguint(is_enabled, &self.accepted_amount, &self.amount);
 
         self.is_new_account = builder.and(is_enabled, tx_state.is_new_account[OWNER_ACCOUNT_ID]);
@@ -199,7 +199,7 @@ impl Verify for L1DepositTxTarget {
             let is_accepted_amount_zero = builder.is_zero_biguint(&self.accepted_amount);
             let is_accepted_amount_non_zero = builder.not(is_accepted_amount_zero);
 
-            // If sequencer accepted non-zero amount, asset should be exist in the system
+            // If the accepted amount is non-zero, the asset should exist in the system
             let is_asset_empty = tx_state.assets[TX_ASSET_ID].is_empty(builder);
             let asset_existence_check =
                 builder.multi_and(&[is_accepted_amount_non_zero, self.is_enabled]);
@@ -278,7 +278,7 @@ impl Apply for L1DepositTxTarget {
             &mut tx_state.account_assets[OWNER_ACCOUNT_ID][TX_ASSET_ID].balance,
             &mut tx_state.account_margined_assets[OWNER_ACCOUNT_ID][TX_ASSET_ID].balance,
             &mut tx_state.strategies[OWNER_ACCOUNT_ID],
-            false, // sequencer should accept zero if this operation is overflowed
+            false, // the accepted amount should be zero if this operation overflows
         );
 
         // Create withdraw onchain operation when accepted_amount is less than usdc_amount
