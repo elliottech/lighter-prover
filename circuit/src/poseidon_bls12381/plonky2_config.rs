@@ -18,31 +18,31 @@ use serde::de::Visitor;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::field::{Fr, FrRepr};
-use super::poseidon_bn128::{GOLDILOCKS_ELEMENTS, RATE, permution};
+use super::poseidon_bls12381::{GOLDILOCKS_ELEMENTS, RATE, permution};
 
-/// Configuration using Poseidon BN128 over the Goldilocks field.
+/// Configuration using Poseidon BLS12-381 over the Goldilocks field.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Serialize, Default)]
-pub struct PoseidonBN128GoldilocksConfig;
-impl GenericConfig<2> for PoseidonBN128GoldilocksConfig {
+pub struct PoseidonBLS12381GoldilocksConfig;
+impl GenericConfig<2> for PoseidonBLS12381GoldilocksConfig {
     type F = GoldilocksField;
     type FE = QuadraticExtension<Self::F>;
-    type Hasher = PoseidonBN128Hash;
+    type Hasher = PoseidonBLS12381Hash;
     type InnerHasher = PoseidonHash;
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub struct PoseidonBN128HashOut<F: Field> {
+pub struct PoseidonBLS12381HashOut<F: Field> {
     pub value: Fr,
     _phantom: PhantomData<F>,
 }
 
-fn hash_out_to_bytes<F: Field>(hash: PoseidonBN128HashOut<F>) -> Vec<u8> {
+fn hash_out_to_bytes<F: Field>(hash: PoseidonBLS12381HashOut<F>) -> Vec<u8> {
     let binding = hash.value.to_repr();
     let limbs = binding.as_ref();
     limbs.to_vec()
 }
 
-impl<F: RichField> GenericHashOut<F> for PoseidonBN128HashOut<F> {
+impl<F: RichField> GenericHashOut<F> for PoseidonBLS12381HashOut<F> {
     fn to_bytes(&self) -> Vec<u8> {
         hash_out_to_bytes(*self)
     }
@@ -72,7 +72,7 @@ impl<F: RichField> GenericHashOut<F> for PoseidonBN128HashOut<F> {
     }
 }
 
-impl<F: RichField> Serialize for PoseidonBN128HashOut<F> {
+impl<F: RichField> Serialize for PoseidonBLS12381HashOut<F> {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -86,18 +86,18 @@ impl<F: RichField> Serialize for PoseidonBN128HashOut<F> {
     }
 }
 
-impl<'de, F: RichField> Deserialize<'de> for PoseidonBN128HashOut<F> {
+impl<'de, F: RichField> Deserialize<'de> for PoseidonBLS12381HashOut<F> {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,
     {
-        struct PoseidonBN128HashOutVisitor;
+        struct PoseidonBLS12381HashOutVisitor;
 
-        impl<'a> Visitor<'a> for PoseidonBN128HashOutVisitor {
+        impl<'a> Visitor<'a> for PoseidonBLS12381HashOutVisitor {
             type Value = String;
 
             fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a string with integer value within BN128 scalar field")
+                formatter.write_str("a string with integer value within BLS12-381 scalar field")
             }
 
             fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
@@ -109,7 +109,7 @@ impl<'de, F: RichField> Deserialize<'de> for PoseidonBN128HashOut<F> {
         }
 
         let deserialized_str = deserializer
-            .deserialize_str(PoseidonBN128HashOutVisitor)
+            .deserialize_str(PoseidonBLS12381HashOutVisitor)
             .unwrap();
         let big_int = BigUint::parse_bytes(deserialized_str.as_bytes(), 10).unwrap();
 
@@ -130,10 +130,10 @@ impl<'de, F: RichField> Deserialize<'de> for PoseidonBN128HashOut<F> {
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub struct PoseidonBN128Hash;
-impl<F: RichField> Hasher<F> for PoseidonBN128Hash {
+pub struct PoseidonBLS12381Hash;
+impl<F: RichField> Hasher<F> for PoseidonBLS12381Hash {
     const HASH_SIZE: usize = 32; // Hash output is 4 limbs of u64
-    type Hash = PoseidonBN128HashOut<F>;
+    type Hash = PoseidonBLS12381HashOut<F>;
     type Permutation = PoseidonPermutation<F>;
 
     fn hash_no_pad(input: &[F]) -> Self::Hash {
@@ -141,10 +141,10 @@ impl<F: RichField> Hasher<F> for PoseidonBN128Hash {
 
         state[0] = Fr::ZERO;
         for rate_chunk in input.chunks(RATE * 3) {
-            for (j, bn128_chunk) in rate_chunk.chunks(3).enumerate() {
-                let mut bytes = bn128_chunk[0].to_canonical_u64().to_le_bytes().to_vec();
+            for (j, bls12381_chunk) in rate_chunk.chunks(3).enumerate() {
+                let mut bytes = bls12381_chunk[0].to_canonical_u64().to_le_bytes().to_vec();
 
-                for gl_element in bn128_chunk.iter().skip(1) {
+                for gl_element in bls12381_chunk.iter().skip(1) {
                     let chunk_bytes = gl_element.to_canonical_u64().to_le_bytes();
                     bytes.extend_from_slice(&chunk_bytes);
                 }
@@ -160,7 +160,7 @@ impl<F: RichField> Hasher<F> for PoseidonBN128Hash {
             permution(&mut state);
         }
 
-        PoseidonBN128HashOut {
+        PoseidonBLS12381HashOut {
             value: state[0],
             _phantom: PhantomData,
         }
@@ -193,7 +193,7 @@ impl<F: RichField> Hasher<F> for PoseidonBN128Hash {
         let mut state = [Fr::ZERO, Fr::ZERO, left.value, right.value];
         permution(&mut state);
 
-        PoseidonBN128HashOut {
+        PoseidonBLS12381HashOut {
             value: state[0],
             _phantom: PhantomData,
         }
@@ -209,33 +209,33 @@ pub mod tests {
         type F = GoldilocksField;
 
         let fr = Fr::from_str_vartime(
-            "11575173631114898451293296430061690731976535592475236587664058405912382527658",
+            "41091099622722973056082071867846799679887891223501702244297781245659866568853",
         )
         .unwrap();
-        let hash = PoseidonBN128HashOut::<F> {
+        let hash = PoseidonBLS12381HashOut::<F> {
             value: fr,
             _phantom: PhantomData,
         };
 
         let bytes = hash.to_bytes();
 
-        let hash_from_bytes = PoseidonBN128HashOut::<F>::from_bytes(&bytes);
+        let hash_from_bytes = PoseidonBLS12381HashOut::<F>::from_bytes(&bytes);
         assert_eq!(hash, hash_from_bytes);
     }
 
     #[test]
     fn test_serialization() {
         let fr = Fr::from_str_vartime(
-            "11575173631114898451293296430061690731976535592475236587664058405912382527658",
+            "41091099622722973056082071867846799679887891223501702244297781245659866568853",
         )
         .unwrap();
-        let hash = PoseidonBN128HashOut::<GoldilocksField> {
+        let hash = PoseidonBLS12381HashOut::<GoldilocksField> {
             value: fr,
             _phantom: PhantomData,
         };
 
         let serialized = serde_json::to_string(&hash).unwrap();
-        let deserialized: PoseidonBN128HashOut<GoldilocksField> =
+        let deserialized: PoseidonBLS12381HashOut<GoldilocksField> =
             serde_json::from_str(&serialized).unwrap();
         assert_eq!(hash, deserialized);
     }

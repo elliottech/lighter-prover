@@ -25,10 +25,10 @@ LIGHT_TX_PER_PROOF=${LIGHT_TX_PER_PROOF:-15}
 ON_CHAIN_OPERATIONS_LIMIT=1
 PRIORITY_OPERATIONS_LIMIT=1
 CHAIN_ID=${CHAIN_ID:-304} # Default to mainnet if not set
-SRS_FILE=${SRS_FILE:-"./srs_file"} # Path to the SRS file. Source: https://aztec-ignition.s3.amazonaws.com/
+SRS_DIR=${SRS_DIR:-"../efs/srs"} # Directory of the SRS
 DELTA_ACCOUNT_COUNT=79
 DELTA_MARKET_COUNT=4096
-PUBDATA_MODE=${PUBDATA_MODE:-"blob"}
+PUBDATA_MODE=${PUBDATA_MODE:-"calldata"}
 MARGINED_ASSET_LIST_SIZE=${MARGINED_ASSET_LIST_SIZE:-7}
 SIGNATURE_SCHEMES=${SIGNATURE_SCHEMES:-both} # schnorr | ecdsa | both
 
@@ -38,7 +38,7 @@ echo "LIGHT_TX_PER_PROOF: $LIGHT_TX_PER_PROOF"
 echo "ON_CHAIN_OPERATIONS_LIMIT: $ON_CHAIN_OPERATIONS_LIMIT"
 echo "PRIORITY_OPERATIONS_LIMIT: $PRIORITY_OPERATIONS_LIMIT"
 echo "CHAIN_ID: $CHAIN_ID"
-echo "SRS_FILE: $SRS_FILE"
+echo "SRS_DIR: $SRS_DIR"
 echo "DELTA_ACCOUNT_COUNT: $DELTA_ACCOUNT_COUNT"
 echo "DELTA_MARKET_COUNT: $DELTA_MARKET_COUNT"
 echo "PUBDATA_MODE: $PUBDATA_MODE"
@@ -91,7 +91,7 @@ export outer_wrapper_vd=$(ls -t outer-wrapper-circuit::verifier_circuit_data*.js
 export outer_wrapper_cd=$(ls -t outer-wrapper-circuit::common_circuit_data*.json | head -n 1)
 
 echo "Running snark circuit builder"
-go run snark/main.go -circuit-data $outer_wrapper_cd -verifier-circuit-data $outer_wrapper_vd -generate-keys -srs $SRS_FILE
+go run snark/main.go -circuit-data $outer_wrapper_cd -verifier-circuit-data $outer_wrapper_vd -generate-keys -upgradable -srs "$SRS_DIR"
 export wrapper_circuit_digest=$(jq -r '.circuit_digest' "$outer_wrapper_vd")
 echo "Final circuit digest: $wrapper_circuit_digest"
 export pk_file="final::${wrapper_circuit_digest}.pk"

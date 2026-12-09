@@ -10,10 +10,10 @@ import (
 	"github.com/consensys/gnark/constraint"
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/scs"
-	"github.com/elliottech/gnark-plonky2-verifier/fri"
-	gl "github.com/elliottech/gnark-plonky2-verifier/goldilocks"
-	"github.com/elliottech/gnark-plonky2-verifier/types"
-	"github.com/elliottech/gnark-plonky2-verifier/variables"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/fri"
+	gl "github.com/elliottech/lighter-prover/gnark-plonky2-verifier/goldilocks"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/types"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/variables"
 
 	"github.com/elliottech/lighter-prover/snark/circuit"
 )
@@ -95,7 +95,7 @@ func BuildCircuitPlaceHolder(commonCircuitDataPath, verifierCircuitDataPath stri
 	}
 
 	builder := scs.NewBuilder[constraint.U64]
-	r1cs, err := frontend.Compile(ecc.BN254.ScalarField(), builder, &circuit)
+	r1cs, err := frontend.Compile(ecc.BLS12_381.ScalarField(), builder, &circuit)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to compile circuit: %v", err)
 	}
@@ -119,7 +119,7 @@ func BuildCircuit(commonCircuitDataPath, verifierCircuitDataPath, proofPath stri
 	}
 
 	builder := scs.NewBuilder[constraint.U64]
-	r1cs, err := frontend.Compile(ecc.BN254.ScalarField(), builder, &circuit)
+	r1cs, err := frontend.Compile(ecc.BLS12_381.ScalarField(), builder, &circuit)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to compile circuit: %v", err)
 	}

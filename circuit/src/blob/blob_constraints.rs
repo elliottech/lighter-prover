@@ -41,9 +41,8 @@ pub enum PubDataMode {
 impl PubDataMode {
     pub fn from_env() -> Self {
         match std::env::var("PUBDATA_MODE") {
-            Err(_) => PubDataMode::Blob,
-            Ok(v) if v.eq_ignore_ascii_case("calldata") => PubDataMode::Calldata,
-            Ok(_) => PubDataMode::Blob,
+            Ok(v) if v.eq_ignore_ascii_case("blob") => PubDataMode::Blob,
+            _ => PubDataMode::Calldata,
         }
     }
 }

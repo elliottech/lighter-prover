@@ -6,28 +6,27 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io"
 	"log"
 	"os"
 
 	"github.com/consensys/gnark-crypto/ecc"
-	kzg_bn254 "github.com/consensys/gnark-crypto/ecc/bn254/kzg"
-	"github.com/consensys/gnark-crypto/kzg"
 	"github.com/consensys/gnark/backend/plonk"
+	plonk_bls12381 "github.com/consensys/gnark/backend/plonk/bls12-381"
 	"github.com/consensys/gnark/constraint"
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/scs"
-	"github.com/elliottech/gnark-plonky2-verifier/trusted_setup"
-	"github.com/elliottech/gnark-plonky2-verifier/types"
-	"github.com/elliottech/gnark-plonky2-verifier/variables"
 	"github.com/elliottech/lighter-prover/desertexit/circuits/wrapper/circuit"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/solidity"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/trusted_setup"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/types"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/variables"
 	snarkBuilder "github.com/elliottech/lighter-prover/snark/builder"
 )
 
 func main() {
 	circuitDataPath := flag.String("circuit-data", "", "path to the circuit data")
 	verifierCircuitDataPath := flag.String("verifier-circuit-data", "", "path to the verifier circuit data")
-	srsPath := flag.String("srs", "", "path to the srs file")
+	srsPath := flag.String("srs", "", "directory of the srs cache")
 	innerCircuitDigest := flag.String("inner-circuit-digest", "", "digest for circuit outputs (optional)")
 	outputPath := flag.String("output-path", ".", "output directory for generated files")
 	flag.Parse()
@@ -70,39 +69,13 @@ func main() {
 	}
 	digest = computedDigest
 
-	var srs = &kzg_bn254.SRS{}
-	var srsLagrange kzg.SRS = kzg.NewSRS(ecc.BN254)
-	if _, err := os.Stat(*srsPath); os.IsNotExist(err) {
-		if *srsPath == "" {
-			log.Println("SRS file doesn't exist, downloading...")
-		} else {
-			log.Printf("SRS file %s doesn't exist, downloading...", *srsPath)
-		}
-		trusted_setup.DownloadAndSaveAztecIgnitionSrs(174, *srsPath, false)
-	}
-	if _, err := os.Stat(*srsPath); os.IsNotExist(err) {
-		panic(fmt.Errorf("srs file not found: %v", *srsPath))
-	}
-	srsFile, err := os.Open(*srsPath)
+	// gnark plonk needs domain size + 3 G1 points
+	srs, err := trusted_setup.LoadSRS(snarkBuilder.DomainSize(r1CS)+3, *srsPath)
 	if err != nil {
-		panic(fmt.Errorf("failed to open srs file: %v", err))
-	}
-	log.Println("Reading SRS file...")
-	defer srsFile.Close()
-	_, err = snarkBuilder.ReadFromSRSFile(srs, srsFile, false)
-	if err != nil {
-		panic(fmt.Errorf("failed to read srs file: %v", err))
-	}
-	_, err = srsFile.Seek(0, io.SeekStart)
-	if err != nil {
-		panic(fmt.Errorf("failed to seek srs file: %v", err))
-	}
-	_, err = snarkBuilder.ReadFromSRSFile(srsLagrange.(*kzg_bn254.SRS), srsFile, false)
-	if err != nil {
-		panic(fmt.Errorf("failed to read srs lagrange file: %v", err))
+		panic(fmt.Errorf("failed to load srs: %v", err))
 	}
 	// convert G1 points to lagrange form
-	srsLagrange = snarkBuilder.ToLagrange(r1CS, srs)
+	srsLagrange := snarkBuilder.ToLagrange(r1CS, srs)
 
 	fileName := fmt.Sprintf("%s/desertwrapper::%s.r1cs", *outputPath, digest)
 	fmt.Printf("Circuit built successfully. Writing R1CS to file %s", fileName)
@@ -146,7 +119,7 @@ func main() {
 	if err != nil {
 		panic(fmt.Errorf("failed to create solidity file: %v", err))
 	}
-	if err = vk.ExportSolidity(fSolidity); err != nil {
+	if err = solidity.ExportVerifier(vk.(*plonk_bls12381.VerifyingKey), false, fSolidity); err != nil {
 		panic(err)
 	}
 	defer fSolidity.Close()
@@ -170,7 +143,7 @@ func BuildCircuitPlaceHolder(commonCircuitDataPath, verifierCircuitDataPath stri
 	}
 
 	builder := scs.NewBuilder[constraint.U64]
-	r1cs, err := frontend.Compile(ecc.BN254.ScalarField(), builder, &circuit)
+	r1cs, err := frontend.Compile(ecc.BLS12_381.ScalarField(), builder, &circuit)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to compile circuit: %v", err)
 	}

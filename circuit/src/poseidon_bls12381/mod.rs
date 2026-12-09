@@ -3,5 +3,5 @@
 
 pub mod field;
 pub mod plonky2_config;
-pub mod poseidon_bn128;
-pub mod poseidon_bn128_constants;
+pub mod poseidon_bls12381;
+pub mod poseidon_bls12381_constants;

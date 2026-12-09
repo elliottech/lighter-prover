@@ -8,10 +8,10 @@ import (
 	"math/big"
 
 	"github.com/consensys/gnark/frontend"
-	gl "github.com/elliottech/gnark-plonky2-verifier/goldilocks"
-	"github.com/elliottech/gnark-plonky2-verifier/types"
-	"github.com/elliottech/gnark-plonky2-verifier/variables"
-	"github.com/elliottech/gnark-plonky2-verifier/verifier"
+	gl "github.com/elliottech/lighter-prover/gnark-plonky2-verifier/goldilocks"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/types"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/variables"
+	"github.com/elliottech/lighter-prover/gnark-plonky2-verifier/verifier"
 )
 
 type VerifierCircuit struct {

@@ -7,7 +7,7 @@ use std::ops::{AddAssign, MulAssign};
 use ff::Field;
 
 use super::field::Fr;
-use super::poseidon_bn128_constants::{C_CONSTANTS, M_MATRIX, P_MATRIX, S_CONSTANTS};
+use super::poseidon_bls12381_constants::{C_CONSTANTS, M_MATRIX, P_MATRIX, S_CONSTANTS};
 
 pub const RATE: usize = 3;
 pub const WIDTH: usize = 4;
@@ -17,8 +17,9 @@ pub const GOLDILOCKS_ELEMENTS: usize = 3;
 
 pub type PoseidonState = [Fr; WIDTH];
 
-// This poseidon BN128 implementation is based on the following implementation:
+// Same round structure and optimized constants layout as
 // https://github.com/iden3/go-iden3-crypto/blob/e5cf066b8be3da9a3df9544c65818df189fdbebe/poseidon/poseidon.go
+// with constants for the BLS12-381 scalar field, see poseidon_params.py.
 pub fn permution(state: &mut PoseidonState) {
     ark(state, 0);
     full_rounds(state, true);
@@ -123,12 +124,14 @@ mod permutation_tests {
         // Test inputs are:
         // 1. all zeros
         // 2. range 0..WIDTH
-        // 3. all max BN128 values
-        // 4. random elements of BN128.
-        // Expected output calculated from this poseidon implementation:  https://github.com/iden3/go-iden3-crypto/blob/master/poseidon/poseidon.go#L65
+        // 3. all max BLS12-381 scalar field values
+        // 4. the output of 2.
+        // Expected outputs are computed by poseidon_params.py with the unoptimized permutation.
+        // The output of 2. is also what the HorizenLabs reference implementation returns for
+        // POSEIDON_BLS_4_PARAMS.
 
         let max_value: Fr = Fr::from_str_vartime(
-            "21888242871839275222246405745257275088548364400416034343698204186575808495616",
+            "52435875175126190479447740508185965837690552500527637822603658699938581184512",
         )
         .unwrap();
 
@@ -136,11 +139,11 @@ mod permutation_tests {
             (
                 [Fr::ZERO; 4],
                 [
-                    Fr::from_str_vartime("5317387130258456662214331362918410991734007599705406860481038345552731150762").unwrap(),
-                    Fr::from_str_vartime("17768273200467269691696191901389126520069745877826494955630904743826040320364").unwrap(),
-                    Fr::from_str_vartime("19413739268543925182080121099097652227979760828059217876810647045303340666757").unwrap(),
-                    Fr::from_str_vartime("3717738800218482999400886888123026296874264026760636028937972004600663725187").unwrap(),
-                ]
+                    Fr::from_str_vartime("50865577220018033417564815708901487729184617443553921891493491826811926361795").unwrap(),
+                    Fr::from_str_vartime("27167553635110765443393198302225722322110348442689465657214622255335132231631").unwrap(),
+                    Fr::from_str_vartime("36959384694781386546609330339163325281991881277587950515470253976924776364086").unwrap(),
+                    Fr::from_str_vartime("28424288546860097323925404209476490484378766396553374271633788233935437617125").unwrap(),
+                ],
             ),
             (
                 [
@@ -150,34 +153,34 @@ mod permutation_tests {
                     Fr::from_str_vartime("3").unwrap(),
                 ],
                 [
-                    Fr::from_str_vartime("6542985608222806190361240322586112750744169038454362455181422643027100751666").unwrap(),
-                    Fr::from_str_vartime("3478427836468552423396868478117894008061261013954248157992395910462939736589").unwrap(),
-                    Fr::from_str_vartime("1904980799580062506738911865015687096398867595589699208837816975692422464009").unwrap(),
-                    Fr::from_str_vartime("11971464497515232077059236682405357499403220967704831154657374522418385384151").unwrap(),
-                ]
+                    Fr::from_str_vartime("28455818385947472097341306019435106514847999505725405126636842851898278092227").unwrap(),
+                    Fr::from_str_vartime("11569574710359271489817450955337064168456350782825864197433973367320709035569").unwrap(),
+                    Fr::from_str_vartime("32152111388276214305773915735369838868707641920710641060083857604679175792415").unwrap(),
+                    Fr::from_str_vartime("27950015919127223672363944183509044382277027317211127629424619054241617335804").unwrap(),
+                ],
             ),
             (
                 [max_value; 4],
                 [
-                    Fr::from_str_vartime("13055670547682322550638362580666986963569035646873545133474324633020685301274").unwrap(),
-                    Fr::from_str_vartime("19087936485076376314486368416882351797015004625427655501762827988254486144933").unwrap(),
-                    Fr::from_str_vartime("10391468779200270580383536396630001155994223659670674913170907401637624483385").unwrap(),
-                    Fr::from_str_vartime("17202557688472898583549180366140168198092766974201433936205272956998081177816").unwrap(),
-                ]
+                    Fr::from_str_vartime("19643477957797762214244783470302563558928899708957930571605685894503749772213").unwrap(),
+                    Fr::from_str_vartime("44015785032251692499293645596548536387601836481801854223187649083164845626101").unwrap(),
+                    Fr::from_str_vartime("7389574179641930796502246203796058427661116469497009396809069561383186036176").unwrap(),
+                    Fr::from_str_vartime("15824289156192513867210807274139670376875027615179805033672602632046846605173").unwrap(),
+                ],
             ),
             (
                 [
-                    Fr::from_str_vartime("6542985608222806190361240322586112750744169038454362455181422643027100751666").unwrap(),
-                    Fr::from_str_vartime("3478427836468552423396868478117894008061261013954248157992395910462939736589").unwrap(),
-                    Fr::from_str_vartime("1904980799580062506738911865015687096398867595589699208837816975692422464009").unwrap(),
-                    Fr::from_str_vartime("11971464497515232077059236682405357499403220967704831154657374522418385384151").unwrap(),
+                    Fr::from_str_vartime("28455818385947472097341306019435106514847999505725405126636842851898278092227").unwrap(),
+                    Fr::from_str_vartime("11569574710359271489817450955337064168456350782825864197433973367320709035569").unwrap(),
+                    Fr::from_str_vartime("32152111388276214305773915735369838868707641920710641060083857604679175792415").unwrap(),
+                    Fr::from_str_vartime("27950015919127223672363944183509044382277027317211127629424619054241617335804").unwrap(),
                 ],
                 [
-                    Fr::from_str_vartime("21792249080447013894140672594027696524030291802493510986509431008224624594361").unwrap(),
-                    Fr::from_str_vartime("3536096706123550619294332177231935214243656967137545251021848527424156573335").unwrap(),
-                    Fr::from_str_vartime("14869351042206255711434675256184369368509719143073814271302931417334356905217").unwrap(),
-                    Fr::from_str_vartime("5027523131326906886284185656868809493297314443444919363729302983434650240523").unwrap(),
-                ]
+                    Fr::from_str_vartime("16533557060760921728468184980541961037374387128604894421028140104932026668883").unwrap(),
+                    Fr::from_str_vartime("15385549793844303239601381003246154152773894255865065684896642912983083335672").unwrap(),
+                    Fr::from_str_vartime("42759547757330287324026636433446446997060442386507175840412222895278520077329").unwrap(),
+                    Fr::from_str_vartime("13552006500035996552701052336850186977810344661819146098717340675267318081938").unwrap(),
+                ],
             ),
         ];
 
@@ -201,7 +204,7 @@ mod merkle_tree_tests {
     use plonky2::hash::merkle_tree::MerkleTree;
     use plonky2::plonk::config::GenericConfig;
 
-    use crate::poseidon_bn128::plonky2_config::PoseidonBN128GoldilocksConfig;
+    use crate::poseidon_bls12381::plonky2_config::PoseidonBLS12381GoldilocksConfig;
 
     fn random_data<F: RichField>(n: usize, k: usize) -> Vec<Vec<F>> {
         (0..n).map(|_| F::rand_vec(k)).collect()
@@ -227,7 +230,7 @@ mod merkle_tree_tests {
     #[should_panic]
     fn test_cap_height_too_big() {
         const D: usize = 2;
-        type C = PoseidonBN128GoldilocksConfig;
+        type C = PoseidonBLS12381GoldilocksConfig;
         type F = <C as GenericConfig<D>>::F;
 
         let log_n = 8;
@@ -240,7 +243,7 @@ mod merkle_tree_tests {
     #[test]
     fn test_cap_height_eq_log2_len() -> Result<()> {
         const D: usize = 2;
-        type C = PoseidonBN128GoldilocksConfig;
+        type C = PoseidonBLS12381GoldilocksConfig;
         type F = <C as GenericConfig<D>>::F;
 
         let log_n = 8;
@@ -255,7 +258,7 @@ mod merkle_tree_tests {
     #[test]
     fn test_merkle_trees() -> Result<()> {
         const D: usize = 2;
-        type C = PoseidonBN128GoldilocksConfig;
+        type C = PoseidonBLS12381GoldilocksConfig;
         type F = <C as GenericConfig<D>>::F;
 
         let log_n = 8;

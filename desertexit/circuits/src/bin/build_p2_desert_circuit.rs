@@ -5,9 +5,9 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
-use circuit::circuit_serializer::DefaultPoseidonBN128GeneratorSerializer;
+use circuit::circuit_serializer::DefaultPoseidonBLS12381GeneratorSerializer;
 use circuit::ecdsa::curve::secp256k1::Secp256K1;
-use circuit::poseidon_bn128::plonky2_config::PoseidonBN128GoldilocksConfig;
+use circuit::poseidon_bls12381::plonky2_config::PoseidonBLS12381GoldilocksConfig;
 use circuit::types::config::{C, CIRCUIT_CONFIG, D, OUTER_WRAPPER_CONFIG};
 use clap::Parser;
 use desertexit::circuit_serializer::{DesertGateSerializer, DesertGeneratorSerializer};
@@ -81,7 +81,7 @@ fn main() -> Result<()> {
     );
     let outer_circuit_data = outer_circuit
         .builder
-        .build::<PoseidonBN128GoldilocksConfig>();
+        .build::<PoseidonBLS12381GoldilocksConfig>();
     let outer_circuit_digest = hex::encode(
         outer_circuit_data
             .verifier_only
@@ -97,8 +97,10 @@ fn main() -> Result<()> {
     // Write outer desert exit circuit to file
     {
         let outer_gate_serializer = DefaultGateSerializer;
-        let outer_generator_serializer =
-            DefaultPoseidonBN128GeneratorSerializer::<PoseidonBN128GoldilocksConfig, D>::default();
+        let outer_generator_serializer = DefaultPoseidonBLS12381GeneratorSerializer::<
+            PoseidonBLS12381GoldilocksConfig,
+            D,
+        >::default();
         let serialized_outer_circuit = outer_circuit_data
             .to_bytes(&outer_gate_serializer, &outer_generator_serializer)
             .map_err(|err| {

@@ -3,7 +3,7 @@
 
 use anyhow::{Ok, Result};
 use circuit::keccak::keccak::KeccakOutputTarget;
-use circuit::poseidon_bn128::plonky2_config::PoseidonBN128GoldilocksConfig;
+use circuit::poseidon_bls12381::plonky2_config::PoseidonBLS12381GoldilocksConfig;
 use circuit::types::config::{Builder, C, D, F};
 use circuit::uint::u8::{CircuitBuilderU8, U8Target};
 use log::Level;
@@ -71,17 +71,17 @@ impl OuterDesertExitCircuit {
     }
 
     pub fn prove(
-        circuit: &CircuitData<F, PoseidonBN128GoldilocksConfig, D>,
+        circuit: &CircuitData<F, PoseidonBLS12381GoldilocksConfig, D>,
         target: &OuterDesertExitTarget,
         inner_proof: &ProofWithPublicInputs<F, C, D>,
-    ) -> Result<ProofWithPublicInputs<F, PoseidonBN128GoldilocksConfig, D>> {
+    ) -> Result<ProofWithPublicInputs<F, PoseidonBLS12381GoldilocksConfig, D>> {
         let mut timing = TimingTree::new("WrapperCircuit::prove_outer", Level::Debug);
 
         let pw = timed!(timing, "witness", {
             Self::generate_witness(target, inner_proof)?
         });
 
-        let proof = prove::<F, PoseidonBN128GoldilocksConfig, D>(
+        let proof = prove::<F, PoseidonBLS12381GoldilocksConfig, D>(
             &circuit.prover_only,
             &circuit.common,
             pw,

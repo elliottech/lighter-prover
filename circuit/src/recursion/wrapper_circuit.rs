@@ -32,7 +32,7 @@ use crate::deserializers;
 use crate::eddsa::gadgets::base_field::{CircuitBuilderGFp5, QuinticExtensionTarget};
 use crate::hash_utils::CircuitBuilderHashUtils;
 use crate::keccak::keccak::{CircuitBuilderKeccak, KeccakOutputTarget};
-use crate::poseidon_bn128::plonky2_config::PoseidonBN128GoldilocksConfig;
+use crate::poseidon_bls12381::plonky2_config::PoseidonBLS12381GoldilocksConfig;
 use crate::poseidon2::Poseidon2Hash;
 use crate::recursion::batch::{BATCH_TARGET_INDEX, BatchTarget, SegmentInfoTarget};
 use crate::types::config::{Builder, C, D, F};
@@ -740,17 +740,17 @@ impl WrapperCircuit {
     }
 
     pub fn prove_outer(
-        circuit: &CircuitData<F, PoseidonBN128GoldilocksConfig, D>,
+        circuit: &CircuitData<F, PoseidonBLS12381GoldilocksConfig, D>,
         target: &WrapperOutputTarget,
         inner_proof: &ProofWithPublicInputs<F, C, D>,
-    ) -> Result<ProofWithPublicInputs<F, PoseidonBN128GoldilocksConfig, D>> {
+    ) -> Result<ProofWithPublicInputs<F, PoseidonBLS12381GoldilocksConfig, D>> {
         let mut timing = TimingTree::new("WrapperCircuit::prove_outer", Level::Debug);
 
         let pw = timed!(timing, "witness", {
             Self::generate_witness_outer(target, inner_proof)?
         });
 
-        let proof = prove::<F, PoseidonBN128GoldilocksConfig, D>(
+        let proof = prove::<F, PoseidonBLS12381GoldilocksConfig, D>(
             &circuit.prover_only,
             &circuit.common,
             pw,

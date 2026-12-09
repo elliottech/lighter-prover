@@ -557,28 +557,28 @@ where
 /// A generator serializer that can be used to serialize all default generators supported
 /// by the `plonky2` library. It can simply be called as
 /// ```rust
-/// use circuit::circuit_serializer::DefaultPoseidonBN128GeneratorSerializer;
-/// use circuit::poseidon_bn128::plonky2_config::PoseidonBN128GoldilocksConfig;
+/// use circuit::circuit_serializer::DefaultPoseidonBLS12381GeneratorSerializer;
+/// use circuit::poseidon_bls12381::plonky2_config::PoseidonBLS12381GoldilocksConfig;
 ///
 /// const D: usize = 2;
-/// let generator_serializer = DefaultPoseidonBN128GeneratorSerializer::<PoseidonBN128GoldilocksConfig, D>::default();
+/// let generator_serializer = DefaultPoseidonBLS12381GeneratorSerializer::<PoseidonBLS12381GoldilocksConfig, D>::default();
 /// ```
 /// Applications using custom generators should define their own serializer implementing
 /// the `WitnessGeneratorSerializer` trait. This can be easily done through the
 /// `impl_generator_serializer` macro.
 #[derive(Debug, Default)]
-pub struct DefaultPoseidonBN128GeneratorSerializer<C: GenericConfig<D>, const D: usize> {
+pub struct DefaultPoseidonBLS12381GeneratorSerializer<C: GenericConfig<D>, const D: usize> {
     pub _phantom: PhantomData<C>,
 }
 
 impl<F, C, const D: usize> WitnessGeneratorSerializer<F, D>
-    for DefaultPoseidonBN128GeneratorSerializer<C, D>
+    for DefaultPoseidonBLS12381GeneratorSerializer<C, D>
 where
     F: RichField + Extendable<D> + Poseidon2,
     C: GenericConfig<D, F = F> + 'static,
 {
     impl_generator_serializer! {
-        DefaultPoseidonBN128GeneratorSerializer,
+        DefaultPoseidonBLS12381GeneratorSerializer,
         ArithmeticBaseGenerator<F, D>,
         ArithmeticExtensionGenerator<F, D>,
         AdditionBaseGenerator<F,D>,
@@ -800,7 +800,7 @@ mod tests {
             &data,
         );
         assert_equality_generators_roundtrip(
-            &DefaultPoseidonBN128GeneratorSerializer::<C, D>::default(),
+            &DefaultPoseidonBLS12381GeneratorSerializer::<C, D>::default(),
             &data,
         );
         assert_equality_generators_roundtrip(&DeltaGeneratorSerializer::<C, D>::default(), &data);

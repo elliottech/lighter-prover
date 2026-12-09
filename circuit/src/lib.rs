@@ -58,7 +58,7 @@ pub mod merkle_helpers;
 pub mod nonnative;
 pub mod order_book_tree_helpers;
 pub mod poseidon2;
-pub mod poseidon_bn128;
+pub mod poseidon_bls12381;
 pub mod quintuple;
 pub mod recursion;
 pub mod signed;
